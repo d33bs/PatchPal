@@ -1,0 +1,51 @@
+name: "PR Commenter"
+description: "Create a comment on a pull request"
+author: "PatchPal"
+inputs:
+  github-token:
+    description: "GitHub token with pull-requests:write or issues:write"
+    required: true
+  message:
+    description: "Comment body (Markdown supported)"
+    required: true
+  pull-request-number:
+    description: "Pull request number. If omitted, uses the current PR event."
+    required: false
+  repository:
+    description: "owner/repo to comment on. Defaults to current repository."
+    required: false
+runs:
+  using: "composite"
+  steps:
+    - name: Create PR comment
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const message = core.getInput('message', { required: true });
+          const prNumberInput = core.getInput('pull-request-number');
+          const repositoryInput = core.getInput('repository');
+
+          const issueNumber = prNumberInput
+            ? Number(prNumberInput)
+            : context.payload.pull_request?.number;
+
+          if (!issueNumber || Number.isNaN(issueNumber)) {
+            core.setFailed('pull-request-number is required when not running on a pull_request event.');
+            return;
+          }
+
+          const repoFullName = repositoryInput || `${context.repo.owner}/${context.repo.repo}`;
+          const [owner, repo] = repoFullName.split('/');
+
+          if (!owner || !repo) {
+            core.setFailed(`repository must be in owner/repo format. Received: ${repoFullName}`);
+            return;
+          }
+
+          await github.rest.issues.createComment({
+            owner,
+            repo,
+            issue_number: issueNumber,
+            body: message,
+          });

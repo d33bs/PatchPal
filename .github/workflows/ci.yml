@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate action files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .github/actions/pr-commenter/action.yml
+          test -f .github/actions/pr-commenter/README.md
+          test -f README.md
+          grep -q 'name: "PR Commenter"' .github/actions/pr-commenter/action.yml
+          grep -q 'runs:' .github/actions/pr-commenter/action.yml
+          grep -q 'actions/github-script@v7' .github/actions/pr-commenter/action.yml
+          grep -q 'PR Commenter' README.md

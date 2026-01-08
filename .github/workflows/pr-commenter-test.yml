@@ -1,0 +1,28 @@
+name: PR Commenter Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pull-request-number:
+        description: "PR number to comment on (required for manual runs)"
+        required: false
+        type: string
+      message:
+        description: "Comment body"
+        required: false
+        type: string
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on PR
+        uses: ./.github/actions/pr-commenter
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pull-request-number: ${{ inputs.pull-request-number }}
+          message: ${{ inputs.message || 'PatchPal automated comment ✅' }}
